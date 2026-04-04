@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import "./Dashboard.css";
-
+import { useNavigate } from "react-router-dom";
 const Dashboard = () => {
   const [entries, setEntries] = useState([]);
   const [form, setForm] = useState({
@@ -11,7 +11,7 @@ const Dashboard = () => {
   });
   const [search, setSearch] = useState("");
   const [editIndex, setEditIndex] = useState(null);
-
+  const navigate = useNavigate()
   // Load data
   useEffect(() => {
     const data = JSON.parse(localStorage.getItem("entries")) || [];
@@ -65,7 +65,7 @@ const Dashboard = () => {
   // Logout
   const handleLogout = () => {
     localStorage.removeItem("token");
-    window.location.href = "/login";
+    navigate("/login")
   };
 
   return (
