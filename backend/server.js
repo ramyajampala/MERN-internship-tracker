@@ -1,167 +1,87 @@
 require("dotenv").config();
-const jwt = require("jsonwebtoken");
+
 const express = require("express");
 const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
 const cors = require("cors");
-require("dotenv").config();
-
-const User = require("./models/User");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-
-// MongoDB Connection
+// DB connection
 mongoose.connect(process.env.MONGO_URL)
-.then(() => {
-  console.log("MongoDB Connected");
-})
-.catch((err) => {
-  console.log(err);
+  .then(() => console.log("MongoDB Connected"))
+  .catch(err => console.log(err));
+
+// Schema
+const userSchema = new mongoose.Schema({
+  email: String,
+  password: String
 });
 
+const User = mongoose.model("User", userSchema);
 
-// Test Route
-app.get("/", (req,res)=>{
-  res.send("Server Working");
-});
-
-
-// Signup
-app.post("/signup", async (req, res) => {
+// REGISTER
+app.post("/api/register", async (req, res) => {
   try {
+    let { email, password } = req.body;
 
-    console.log("Request received:", req.body);
-
-    const { name, email, password, role } = req.body;
+    email = email.toLowerCase(); // ✅ fix
 
     const existingUser = await User.findOne({ email });
-
     if (existingUser) {
       return res.status(400).json({ message: "User already exists" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const user = new User({
-      name,
-      email,
-      password: hashedPassword,
-      role
-    });
-
+    const user = new User({ email, password: hashedPassword });
     await user.save();
 
-    res.json({ message: "User registered successfully" });
+    res.json({ message: "Registered successfully" });
 
-  } catch (error) {
-    console.error(error);
+  } catch (err) {
+    console.log(err);
     res.status(500).json({ message: "Server error" });
   }
 });
 
+// LOGIN
+app.post("/api/login", async (req, res) => {
+  try {
+    let { email, password } = req.body;
 
-// Login
-app.post("/login", async (req,res)=>{
-  try{
+    email = email.toLowerCase(); // ✅ fix
 
-    const {email,password} = req.body;
+    const user = await User.findOne({ email });
 
-    const user = await User.findOne({email});
-
-    if(!user){
-      return res.status(400).json({message:"Invalid Email"});
+    if (!user) {
+      return res.status(400).json({ message: "User not found" });
     }
 
-    const isPasswordMatched = await bcrypt.compare(password,user.password);
+    const isMatch = await bcrypt.compare(password, user.password);
 
-    if(!isPasswordMatched){
-      return res.status(400).json({message:"Invalid Password"});
+    if (!isMatch) {
+      return res.status(400).json({ message: "Invalid password" });
     }
 
-    const token = jwt.sign(
-      {id:user._id},
-      process.env.JWT_SECRET,
-      {expiresIn:"1d"}
-    );
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET);
 
     res.json({
       token,
-      user
-    });
-
-  }catch(err){
-    console.log(err);
-    res.status(500).json({message:"Server Error"});
-  }
-});
-
-
-// Update Internship
-app.put("/internship/:id", async (req,res)=>{
-  try{
-
-    const {internship,company} = req.body;
-
-    const updatedUser = await User.findByIdAndUpdate(
-      req.params.id,
-      {internship,company},
-      {new:true}
-    );
-
-    res.json(updatedUser);
-
-  }catch(err){
-    res.status(500).json({message:"Server Error"});
-  }
-});
-
-
-// Admin: Get All Users
-app.get("/admin/users", async (req,res)=>{
-  try{
-
-    const users = await User.find();
-
-    res.json(users);
-
-  }catch(err){
-    res.status(500).json({message:"Server Error"});
-  }
-});
-
-
-// Admin: Delete User
-app.delete("/admin/users/:id", async (req,res)=>{
-  try{
-
-    await User.findByIdAndDelete(req.params.id);
-
-    res.json({message:"User Deleted Successfully"});
-
-  }catch(err){
-    res.status(500).json({message:"Server Error"});
-  }
-});
-
-
-const PORT = process.env.PORT || 5000;
-
-async function startServer() {
-  try {
-    await mongoose.connect(process.env.MONGO_URL);
-    console.log("MongoDB Connected");
-
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
+      user: {
+        id: user._id,
+        email: user.email
+      }
     });
 
   } catch (err) {
-    console.error("MongoDB Connection Error:", err);
+    console.log(err);
+    res.status(500).json({ message: "Server error" });
   }
-}
+});
 
-startServer();
+app.listen(5000, () => console.log("Server running on port 5000"));
