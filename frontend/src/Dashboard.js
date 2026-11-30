@@ -1,6 +1,7 @@
+
 import { useState, useEffect } from "react";
 import "./Dashboard.css";
-import { useNavigate } from "react-router-dom";
+
 const Dashboard = () => {
   const [entries, setEntries] = useState([]);
   const [form, setForm] = useState({
@@ -9,9 +10,10 @@ const Dashboard = () => {
     date: "",
     status: ""
   });
+
   const [search, setSearch] = useState("");
   const [editIndex, setEditIndex] = useState(null);
-  const navigate = useNavigate()
+
   // Load data
   useEffect(() => {
     const data = JSON.parse(localStorage.getItem("entries")) || [];
@@ -42,7 +44,12 @@ const Dashboard = () => {
       saveData([...entries, form]);
     }
 
-    setForm({ company: "", stack: "", date: "", status: "" });
+    setForm({
+      company: "",
+      stack: "",
+      date: "",
+      status: ""
+    });
   };
 
   // Edit
@@ -62,22 +69,13 @@ const Dashboard = () => {
     item.company.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Logout
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/login")
-  };
-
   return (
     <div className="dashboard">
 
       {/* Header */}
       <div className="header">
-  <h2>Internship Tracker 🚀</h2>
-  <button className="logout-btn" onClick={handleLogout}>
-    Logout
-  </button>
-</div>
+        <h2>Internship Tracker 🚀</h2>
+      </div>
 
       {/* Search */}
       <input
@@ -159,6 +157,7 @@ const Dashboard = () => {
                   >
                     Edit
                   </button>
+
                   <button
                     className="delete-btn"
                     onClick={() => handleDelete(index)}
