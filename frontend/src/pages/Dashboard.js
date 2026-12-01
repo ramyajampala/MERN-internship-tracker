@@ -1,12 +1,11 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../api/axios";
 import {
     Briefcase, Plus, Search, LogOut, MapPin,
     Calendar, ExternalLink, Pencil, Trash2,
-    X, LayoutDashboard, CheckCircle, Clock,
-    XCircle, Send
+    X, LayoutDashboard, CheckCircle, Clock, Send
 } from "lucide-react";
 
 const initialForm = {
@@ -33,7 +32,13 @@ function Dashboard() {
 
     const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-    const fetchInternships = async () => {
+    const handleLogout = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/login");
+    };
+
+    const fetchInternships = useCallback(async () => {
         try {
             setLoading(true);
             const response = await API.get("/internships");
@@ -48,21 +53,16 @@ function Dashboard() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [navigate]);
 
     useEffect(() => {
         if (!localStorage.getItem("token")) {
             navigate("/login");
             return;
         }
-        fetchInternships();
-    }, []);
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        navigate("/login");
-    };
+        fetchInternships();
+    }, [fetchInternships, navigate]);
 
     const handleChange = (e) => {
         setFormData({
@@ -138,7 +138,6 @@ function Dashboard() {
     const applied = internships.filter(i => i.status === "Applied").length;
     const interview = internships.filter(i => i.status === "Interview").length;
     const selected = internships.filter(i => i.status === "Selected").length;
-    const rejected = internships.filter(i => i.status === "Rejected").length;
 
     return (
         <div className="dashboard">
